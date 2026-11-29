@@ -19,7 +19,13 @@ from aura_cli.error_presenter import present_error
 
 
 def _initialize_container() -> None:
-    """Initialize the dependency injection container with core services."""
+    """Initialize the dependency injection container with core services.
+
+    Skipped in test mode (``AURA_TEST_MODE=1``) to avoid side-effects such as
+    config loading and credential-store initialization that emit logs to stderr.
+    """
+    if os.getenv("AURA_TEST_MODE") == "1":
+        return
     # Register configuration manager
     from core.config_manager import ConfigManager
 

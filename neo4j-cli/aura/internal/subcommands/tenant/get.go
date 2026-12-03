@@ -34,7 +34,10 @@ func NewGetCmd(cfg *clicfg.Config) *cobra.Command {
 			}
 
 			if statusCode == http.StatusOK {
-				responseData := api.ParseBody(resBody)
+				responseData, err := api.ParseBody(resBody)
+				if err != nil {
+					return err
+				}
 				fields, values, err := postProcessResponseValues(cfg, tenantId, responseData)
 				if err != nil {
 					return err
@@ -78,7 +81,10 @@ func getMetricsIntegrationEndpointUrl(cfg *clicfg.Config, tenantId string) (stri
 	}
 	switch {
 	case statusCode == http.StatusOK:
-		metricsIntegrationResponse := api.ParseBody(resBody)
+		metricsIntegrationResponse, err := api.ParseBody(resBody)
+		if err != nil {
+			return "", err
+		}
 		metricsIntegration, err := metricsIntegrationResponse.GetSingleOrError()
 		if err != nil {
 			return "", err
@@ -92,6 +98,6 @@ func getMetricsIntegrationEndpointUrl(cfg *clicfg.Config, tenantId string) (stri
 	case statusCode == http.StatusBadRequest:
 		return "", nil
 	default:
-		panic(clierr.NewFatalError("unexpected statusCode %d", statusCode))
+		return "", clierr.NewFatalError("unexpected statusCode %d", statusCode)
 	}
 }

@@ -36,7 +36,7 @@ func NewGetCmd(cfg *clicfg.Config) *cobra.Command {
 			return utils.SetProjectFlagsAsRequired(cfg, cmd)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			organizationId, projectId, err := utils.SetProjetDefaults(cfg, organizationId, projectId)
+			organizationId, projectId, err := utils.SetProjectDefaults(cfg, organizationId, projectId)
 			if err != nil {
 				return err
 			}
@@ -79,7 +79,10 @@ func NewGetCmd(cfg *clicfg.Config) *cobra.Command {
 
 func printJobProgressTable(cmd *cobra.Command, cfg *clicfg.Config, resBody []byte) {
 	cmd.Println("# Progress details:")
-	parsedBody := api.ParseBody(resBody)
+	parsedBody, err := api.ParseBody(resBody)
+	if err != nil {
+		panic(err)
+	}
 	data, err := parsedBody.GetSingleOrError()
 	if err != nil {
 		panic(err)

@@ -37,20 +37,29 @@ type RequestConfig struct {
 
 func MakeRequest(cfg *clicfg.Config, path string, config *RequestConfig) (responseBody []byte, statusCode int, err error) {
 	client := http.Client{}
-	var method = config.Method
+	method := config.Method
 	if method == "" {
-		panic(fmt.Sprintf("method not set in requests %s", path))
+		return nil, 0, fmt.Errorf("method not set in request %s", path)
 	}
 
-	body := createBody(config.PostBody)
+	body, err := createBody(config.PostBody)
+	if err != nil {
+		return nil, 0, fmt.Errorf("failed to create request body: %w", err)
+	}
 
 	baseUrl := cfg.Aura.BaseUrl()
 	if config.Version == "" {
 		config.Version = AuraApiVersion1
 	}
-	versionPath := getVersionPath(cfg, config.Version)
+	versionPath, err := getVersionPath(cfg, config.Version)
+	if err != nil {
+		return nil, 0, err
+	}
 
-	u, _ := url.ParseRequestURI(baseUrl)
+	u, err := url.ParseRequestURI(baseUrl)
+	if err != nil {
+		return nil, 0, fmt.Errorf("invalid base URL %q: %w", baseUrl, err)
+	}
 	u = u.JoinPath(versionPath)
 	u = u.JoinPath(path)
 
@@ -58,33 +67,31 @@ func MakeRequest(cfg *clicfg.Config, path string, config *RequestConfig) (respon
 
 	urlString := u.String()
 	req, err := http.NewRequest(method, urlString, body)
-
 	if err != nil {
-		panic(err)
+		return nil, 0, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 
 	credential, err := cfg.Credentials.Aura.GetDefault()
 	if err != nil {
-		return responseBody, 0, err
+		return nil, 0, err
 	}
 
 	req.Header, err = getHeaders(credential, cfg)
 	if err != nil {
-		return responseBody, 0, err
+		return nil, 0, err
 	}
 
 	res, err := client.Do(req)
 	if err != nil {
-		panic(err)
+		return nil, 0, fmt.Errorf("HTTP request failed: %w", err)
 	}
 
 	defer res.Body.Close()
 
 	if IsSuccessful(res.StatusCode) {
 		responseBody, err = io.ReadAll(res.Body)
-
 		if err != nil {
-			panic(err)
+			return nil, res.StatusCode, fmt.Errorf("failed to read response body: %w", err)
 		}
 
 		return responseBody, res.StatusCode, nil
@@ -93,37 +100,36 @@ func MakeRequest(cfg *clicfg.Config, path string, config *RequestConfig) (respon
 	return responseBody, res.StatusCode, handleResponseError(res, credential, cfg)
 }
 
-func getVersionPath(cfg *clicfg.Config, version AuraApiVersion) string {
+func getVersionPath(cfg *clicfg.Config, version AuraApiVersion) (string, error) {
 	betaEnabled := cfg.Aura.AuraBetaEnabled()
 
 	switch version {
 	case AuraApiVersion1:
 		if betaEnabled {
-			return cfg.Aura.BetaPathV1()
+			return cfg.Aura.BetaPathV1(), nil
 		}
-		return "v1"
+		return "v1", nil
 	case AuraApiVersion2:
 		if betaEnabled {
-			return cfg.Aura.BetaPathV2()
+			return cfg.Aura.BetaPathV2(), nil
 		}
-		return "v2"
+		return "v2", nil
 	default:
-		panic(fmt.Sprintf("version not set in requests %s", version))
+		return "", fmt.Errorf("unsupported Aura API version %q", version)
 	}
 }
 
-func createBody(data map[string]any) io.Reader {
+func createBody(data map[string]any) (io.Reader, error) {
 	if data == nil {
-		return nil
-	} else {
-		jsonData, err := json.Marshal(data)
-
-		if err != nil {
-			panic(err)
-		}
-
-		return bytes.NewBuffer(jsonData)
+		return nil, nil
 	}
+
+	jsonData, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+
+	return bytes.NewBuffer(jsonData), nil
 }
 
 func addQueryParams(u *url.URL, params map[string]string) {

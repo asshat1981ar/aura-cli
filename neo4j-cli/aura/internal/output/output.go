@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/neo4j/cli/common/clicfg"
+	"github.com/neo4j/cli/common/clierr"
 	"github.com/neo4j/cli/neo4j-cli/aura/internal/api"
 )
 
@@ -23,7 +24,8 @@ func PrintBodyMap(cmd *cobra.Command, cfg *clicfg.Config, values api.ResponseDat
 	case "json":
 		bytes, err := json.MarshalIndent(values, "", "\t")
 		if err != nil {
-			panic(err)
+			cmd.PrintErrln("Error formatting JSON output:", err)
+			return
 		}
 		cmd.Println(string(bytes))
 	case "table", "default":
@@ -39,7 +41,11 @@ func PrintBody(cmd *cobra.Command, cfg *clicfg.Config, body []byte, fields []str
 	if len(body) == 0 {
 		return
 	}
-	values := api.ParseBody(body)
+	values, err := api.ParseBody(body)
+	if err != nil {
+		// PrintBody has no error return; the CLI's top-level recover reports this.
+		panic(clierr.NewFatalError("%w", err))
+	}
 
 	PrintBodyMap(cmd, cfg, values, fields)
 }

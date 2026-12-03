@@ -46,7 +46,10 @@ func NewGetCmd(cfg *clicfg.Config) *cobra.Command {
 }
 
 func getFields(resBody []byte) ([]string, error) {
-	responseBody := api.ParseBody(resBody)
+	responseBody, err := api.ParseBody(resBody)
+	if err != nil {
+		return nil, err
+	}
 
 	fields := []string{"id", "name", "tenant_id", "status", "connection_url", "cloud_provider", "region", "type", "memory", "storage", "customer_managed_key_id"}
 	instance, err := responseBody.GetSingleOrError()

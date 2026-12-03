@@ -51,7 +51,10 @@ func MakeRequest(cfg *clicfg.Config, path string, config *RequestConfig) (respon
 	if config.Version == "" {
 		config.Version = AuraApiVersion1
 	}
-	versionPath := getVersionPath(cfg, config.Version)
+	versionPath, err := getVersionPath(cfg, config.Version)
+	if err != nil {
+		return nil, 0, err
+	}
 
 	u, err := url.ParseRequestURI(baseUrl)
 	if err != nil {
@@ -97,22 +100,22 @@ func MakeRequest(cfg *clicfg.Config, path string, config *RequestConfig) (respon
 	return responseBody, res.StatusCode, handleResponseError(res, credential, cfg)
 }
 
-func getVersionPath(cfg *clicfg.Config, version AuraApiVersion) string {
+func getVersionPath(cfg *clicfg.Config, version AuraApiVersion) (string, error) {
 	betaEnabled := cfg.Aura.AuraBetaEnabled()
 
 	switch version {
 	case AuraApiVersion1:
 		if betaEnabled {
-			return cfg.Aura.BetaPathV1()
+			return cfg.Aura.BetaPathV1(), nil
 		}
-		return "v1"
+		return "v1", nil
 	case AuraApiVersion2:
 		if betaEnabled {
-			return cfg.Aura.BetaPathV2()
+			return cfg.Aura.BetaPathV2(), nil
 		}
-		return "v2"
+		return "v2", nil
 	default:
-		return "v1"
+		return "", fmt.Errorf("unsupported Aura API version %q", version)
 	}
 }
 

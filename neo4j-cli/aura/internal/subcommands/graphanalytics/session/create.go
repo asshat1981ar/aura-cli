@@ -99,7 +99,10 @@ func NewCreateCmd(cfg *clicfg.Config) *cobra.Command {
 				if await {
 					cmd.Println("Waiting for session to be ready...")
 
-					respData := api.ParseBody(resBody)
+					respData, err := api.ParseBody(resBody)
+					if err != nil {
+						return err
+					}
 					status := respData.AsArray()[0]["status"]
 					sessionID := respData.AsArray()[0]["id"].(string)
 					if status == "Ready" {

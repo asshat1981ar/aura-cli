@@ -72,7 +72,9 @@ func NewCreateCmd(cfg *clicfg.Config) *cobra.Command {
 	cmd.Flags().StringVar(&name, nameFlag, "", "(required) Deployment name")
 	cmd.Flags().StringVar(&connectionUrl, connectionUrlFlag, "", "An optional connection URL for the deployment")
 
-	cmd.MarkFlagRequired(nameFlag)
+	if err := cmd.MarkFlagRequired(nameFlag); err != nil {
+		panic(err) // a misspelled flag name is a programming error
+	}
 
 	return cmd
 }

@@ -19,7 +19,7 @@ func ReadFileSafe(fs afero.Fs, path string) []byte {
 	if exists {
 		data, err := afero.ReadFile(fs, path)
 		if err != nil {
-			panic(fmt.Sprintf("failed to read file %s: %v", path, err))
+			panic(fmt.Errorf("failed to read file %s: %w", path, err))
 		}
 		return data
 	}
@@ -33,7 +33,7 @@ func ReadOrCreateFile(fs afero.Fs, path string) []byte {
 	if exists {
 		data, err := afero.ReadFile(fs, path)
 		if err != nil {
-			panic(fmt.Sprintf("failed to read file %s: %v", path, err))
+			panic(fmt.Errorf("failed to read file %s: %w", path, err))
 		}
 		return data
 	}
@@ -45,7 +45,7 @@ func ReadOrCreateFile(fs afero.Fs, path string) []byte {
 func WriteFile(fs afero.Fs, path string, data []byte) {
 	err := afero.WriteFile(fs, path, data, 0600)
 	if err != nil {
-		panic(fmt.Sprintf("failed to write file %s: %v", path, err))
+		panic(fmt.Errorf("failed to write file %s: %w", path, err))
 	}
 }
 
@@ -56,21 +56,21 @@ func FileExists(fs afero.Fs, path string) bool {
 	} else if errors.Is(err, os.ErrNotExist) {
 		return false
 	} else {
-		panic(fmt.Sprintf("failed to check file existence %s: %v", path, err))
+		panic(fmt.Errorf("failed to check file existence %s: %w", path, err))
 	}
 }
 
 func createFile(fs afero.Fs, path string) {
 	if err := fs.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		panic(fmt.Sprintf("failed to create directory for %s: %v", path, err))
+		panic(fmt.Errorf("failed to create directory for %s: %w", path, err))
 	}
 
 	_, err := fs.Create(path)
 	if err != nil {
-		panic(fmt.Sprintf("failed to create file %s: %v", path, err))
+		panic(fmt.Errorf("failed to create file %s: %w", path, err))
 	}
 
 	if err = fs.Chmod(path, 0600); err != nil {
-		panic(fmt.Sprintf("failed to set permissions on %s: %v", path, err))
+		panic(fmt.Errorf("failed to set permissions on %s: %w", path, err))
 	}
 }

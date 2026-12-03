@@ -36,7 +36,7 @@ func parseErrorResponse(resBody []byte, statusCode int, includeFieldPrefix bool)
 
 	err := json.Unmarshal(resBody, &errorResponse)
 	if err != nil {
-		return nil, clierr.NewFatalError("unexpected error [status %d] running CLI with args %s, please report an issue in https://github.com/neo4j/cli", statusCode, os.Args[1:])
+		return nil, clierr.NewFatalError("unexpected error [status %d] running CLI with args %s, please report an issue in https://github.com/neo4j/cli: %w", statusCode, os.Args[1:], err)
 	}
 
 	messages := make([]string, 0, len(errorResponse.Errors))
@@ -276,21 +276,23 @@ func NewListResponseData(data []map[string]any) ResponseData {
 	}
 }
 
-func ParseBody(body []byte) ResponseData {
+// ParseBody decodes a list or single-value response. A body that is neither returns an error
+// so callers do not act on empty data.
+func ParseBody(body []byte) (ResponseData, error) {
 	var listResponseData ListResponseData
 	err := json.Unmarshal(body, &listResponseData)
 
 	// Try unmarshalling array first, if not it creates an array from the single item
 	if err == nil {
-		return listResponseData
+		return listResponseData, nil
 	}
 
 	var singleValueResponseData SingleValueResponseData
 	err = json.Unmarshal(body, &singleValueResponseData)
 	if err != nil {
-		return SingleValueResponseData{}
+		return nil, fmt.Errorf("failed to parse API response body: %w", err)
 	}
-	return singleValueResponseData
+	return singleValueResponseData, nil
 }
 
 func formatAuthorizationError(resBody []byte, statusCode int, credential *credentials.AuraCredential, cfg *clicfg.Config) error {

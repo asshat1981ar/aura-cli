@@ -73,7 +73,9 @@ func NewListCmd(cfg *clicfg.Config) *cobra.Command {
 	cmd.Flags().StringVar(&projectId, projectIdFlag, "", "(required) Project/tenant ID")
 	cmd.Flags().StringVar(&deploymentId, deploymentIdFlag, "", "(required) Deployment ID")
 
-	cmd.MarkFlagRequired(deploymentIdFlag)
+	if err := cmd.MarkFlagRequired(deploymentIdFlag); err != nil {
+		panic(err) // a misspelled flag name is a programming error
+	}
 
 	return cmd
 }

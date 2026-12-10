@@ -10,7 +10,7 @@ import os
 import sys
 import logging
 from pathlib import Path
-from typing import Iterable, List, Dict, Any, Optional, Mapping
+from typing import Iterable, List, Any, Optional
 
 import numpy as np
 from .embedding_provider import EmbeddingProvider, EmbeddingResult, _MissingPackage
@@ -27,12 +27,6 @@ try:
     from huggingface_hub import hf_hub_download
 except ImportError:
     hf_hub_download = _MissingPackage("huggingface_hub")
-
-try:
-    from tokenizers import Tokenizer
-except ImportError:
-    tokenizer = _MissingPackage("tokenizers")
-
 
 class ONNXEmbeddingProvider(EmbeddingProvider):
     """Local embedding provider using ONNX Runtime Mobile.
